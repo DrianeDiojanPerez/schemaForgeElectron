@@ -1,0 +1,599 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource/patrick-hand";
+@import "@xyflow/react/dist/style.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+	--font-heading: var(--font-sans);
+	--font-sans: "Inter Variable", sans-serif;
+	--font-hand: "Patrick Hand", cursive;
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-warning: var(--warning);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--radius-2xl: calc(var(--radius) + 8px);
+	--radius-3xl: calc(var(--radius) + 12px);
+	--radius-4xl: calc(var(--radius) + 16px);
+	--color-canvas: var(--canvas);
+	--color-table-ring: var(--table-ring);
+	--color-info: var(--info);
+	--text-2xs: 0.6875rem;
+	--text-3xs: 0.55rem;
+	--text-4xs: 0.5rem;
+	--text-5xs: 0.4375rem;
+	--tracking-snug: -0.01em;
+	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-back: cubic-bezier(0.485, -0.05, 0.285, 1.505);
+	--ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+	/* Half the canvas less the bar in the middle of its bottom edge and a gap. */
+	--side-panel-reach: calc(50% - 9.5rem);
+	--shadow-toolbar:
+		0px 1px 2px 0px rgb(19 21 26 / 0.29), 0px 4px 4px 0px rgb(19 21 26 / 0.26),
+		0px 10px 6px 0px rgb(19 21 26 / 0.15), 0px 17px 7px 0px rgb(19 21 26 / 0.04),
+		0px 26px 7px 0px rgb(19 21 26 / 0.01);
+	--shadow-halo: 0 0 0 6px color-mix(in oklab, var(--color-primary) 20%, transparent);
+}
+
+/* While the canvas is being captured for a file, what is only there for
+   editing is taken out of the picture. A count in a table's header keeps its
+   room, since the lines end at the width the card was measured with. */
+[data-exporting] [data-export="chrome"] {
+	display: none;
+}
+
+[data-exporting] [data-export="blank"] {
+	visibility: hidden;
+}
+
+/* A type picker loses its chevron and takes that room on its other side, so
+   the type ends as far from the edge as the icons start from theirs and the
+   card is no narrower. */
+[data-exporting] [data-export="compact"] {
+	padding-left: 0.875rem;
+	padding-right: 0.25rem;
+}
+
+/* The dots the canvas is drawn on, at the two densities the app uses. */
+@utility bg-dots {
+	background-image: radial-gradient(var(--color-border) 0.5px, transparent 0.5px);
+	background-size: 6px 6px;
+}
+
+@utility bg-dots-lg {
+	background-image: radial-gradient(var(--color-muted-foreground) 1px, transparent 1px);
+	background-size: 16px 16px;
+}
+
+/* The other patterns the account cover can be drawn in. */
+@utility bg-grid-lines {
+	background-image:
+		linear-gradient(var(--color-border) 1px, transparent 1px),
+		linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+	background-size: 16px 16px;
+}
+
+@utility bg-stripes {
+	background-image: repeating-linear-gradient(
+		135deg,
+		var(--color-border) 0 1px,
+		transparent 1px 12px
+	);
+}
+
+@utility bg-checks {
+	background-image:
+		linear-gradient(45deg, var(--color-border) 25%, transparent 25% 75%, var(--color-border) 75%),
+		linear-gradient(45deg, var(--color-border) 25%, transparent 25% 75%, var(--color-border) 75%);
+	background-position:
+		0 0,
+		8px 8px;
+	background-size: 16px 16px;
+}
+
+@utility bg-waves {
+	background-image: radial-gradient(
+		circle at 50% 100%,
+		transparent 11px,
+		var(--color-border) 11px 12px,
+		transparent 12px
+	);
+	background-size: 24px 12px;
+}
+
+/* Column headings turned on their side, so a grid with many columns still
+   fits without scrolling. */
+@utility text-sideways {
+	writing-mode: vertical-rl;
+	rotate: 180deg;
+}
+
+/* The settings preview of a theme, dotted in that theme's own text colour. */
+@utility bg-dots-preview {
+	background-image: radial-gradient(
+		color-mix(in oklch, var(--preview-text) 40%, transparent) 0.5px,
+		transparent 0.5px
+	);
+	background-size: 6px 6px;
+}
+
+@utility transition-height {
+	transition-property: height;
+	transition-timing-function: var(--default-transition-timing-function);
+	transition-duration: var(--default-transition-duration);
+}
+
+@utility transition-veil {
+	transition-property: opacity, visibility, background-color, backdrop-filter;
+	transition-timing-function: var(--default-transition-timing-function);
+	transition-duration: var(--default-transition-duration);
+}
+
+/* Panels in a resizable group slide to their new share instead of jumping. */
+@utility panel-glide {
+	& > [data-panel] {
+		transition: flex-grow 450ms var(--ease-glide);
+	}
+}
+
+@utility h-settings {
+	height: min(37.5rem, 85vh);
+}
+
+:root {
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.141 0.005 285.823);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.141 0.005 285.823);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.141 0.005 285.823);
+	--primary: oklch(0.6 0.13 163);
+	--primary-foreground: oklch(0.98 0.02 166);
+	--secondary: oklch(0.967 0.001 286.375);
+	--secondary-foreground: oklch(0.21 0.006 285.885);
+	--muted: oklch(0.967 0.001 286.375);
+	--muted-foreground: oklch(0.552 0.016 285.938);
+	--accent: oklch(0.967 0.001 286.375);
+	--accent-foreground: oklch(0.21 0.006 285.885);
+	--destructive: oklch(0.577 0.245 27.325);
+	--warning: oklch(0.68 0.16 70);
+	--border: oklch(0.92 0.004 286.32);
+	--input: oklch(0.92 0.004 286.32);
+	--ring: oklch(0.705 0.015 286.067);
+	--chart-1: oklch(0.85 0.13 165);
+	--chart-2: oklch(0.77 0.15 163);
+	--chart-3: oklch(0.7 0.15 162);
+	--chart-4: oklch(0.6 0.13 163);
+	--chart-5: oklch(0.51 0.1 166);
+	--radius: 0.625rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.141 0.005 285.823);
+	--sidebar-primary: oklch(0.6 0.13 163);
+	--sidebar-primary-foreground: oklch(0.98 0.02 166);
+	--sidebar-accent: oklch(0.967 0.001 286.375);
+	--sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+	--sidebar-border: oklch(0.92 0.004 286.32);
+	--sidebar-ring: oklch(0.705 0.015 286.067);
+	--canvas: oklch(1 0 0);
+	/* The outline round a table, solid so a line running up to it ends at it
+	   instead of showing through. Mixed from the text colour over the canvas,
+	   so it is the same shade the see-through ring used to be. */
+	--table-ring: color-mix(in oklab, var(--foreground) 10%, var(--canvas));
+	--info: oklch(0.588 0.158 241.966);
+}
+
+.dark {
+	--background: oklch(0.141 0.005 285.823);
+	--foreground: oklch(0.985 0 0);
+	--card: oklch(0.21 0.006 285.885);
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.21 0.006 285.885);
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: oklch(0.7 0.15 162);
+	--primary-foreground: oklch(0.26 0.05 173);
+	--secondary: oklch(0.274 0.006 286.033);
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.274 0.006 286.033);
+	--muted-foreground: oklch(0.705 0.015 286.067);
+	--accent: oklch(0.274 0.006 286.033);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.704 0.191 22.216);
+	--warning: oklch(0.8 0.17 78);
+	--border: oklch(1 0 0 / 10%);
+	--input: oklch(1 0 0 / 15%);
+	--ring: oklch(0.552 0.016 285.938);
+	--chart-1: oklch(0.85 0.13 165);
+	--chart-2: oklch(0.77 0.15 163);
+	--chart-3: oklch(0.7 0.15 162);
+	--chart-4: oklch(0.6 0.13 163);
+	--chart-5: oklch(0.51 0.1 166);
+	--sidebar: oklch(0.21 0.006 285.885);
+	--sidebar-foreground: oklch(0.985 0 0);
+	--sidebar-primary: oklch(0.77 0.15 163);
+	--sidebar-primary-foreground: oklch(0.26 0.05 173);
+	--sidebar-accent: oklch(0.274 0.006 286.033);
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	--sidebar-border: oklch(1 0 0 / 10%);
+	--sidebar-ring: oklch(0.552 0.016 285.938);
+	--canvas: #141414;
+	--info: oklch(0.746 0.16 232.661);
+}
+
+/* Sileo injects its stylesheet at runtime, so it lands after this file and wins
+   any tie. The `html` prefix is what outranks it.
+
+   Its own look is an inverted slab carrying one accent colour on the icon and
+   title. The fill moves to the state colour instead, so everything sitting on
+   top of it reads against that rather than against black or white. */
+html [data-sileo-viewport] {
+	/* Sileo and the dialog both sit at 50, and the dialog portal mounts second,
+       so a tie puts the toast behind it. Anything above 50 clears it. The
+       settings dialog is where the backend check and the auto-validate switch
+       are worked, and both answer with a toast. */
+	z-index: 60;
+
+	--sileo-state-success: var(--primary-foreground);
+	--sileo-state-loading: var(--primary-foreground);
+	--sileo-state-error: var(--primary-foreground);
+	--sileo-state-warning: var(--primary-foreground);
+	--sileo-state-info: var(--primary-foreground);
+	--sileo-state-action: var(--primary-foreground);
+}
+
+html [data-sileo-viewport][data-theme] [data-sileo-description] {
+	color: color-mix(in oklch, var(--primary-foreground) 75%, transparent);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+	button:not(:disabled),
+	[role="button"]:not(:disabled) {
+		cursor: pointer;
+	}
+	html {
+		@apply font-sans;
+	}
+}
+
+body.resizing-columns,
+body.resizing-columns * {
+	cursor: col-resize !important;
+}
+
+/* React Flow keeps the selection cursor on the pane for as long as a left drag
+   can sweep a selection, which is always, and its rule is written after the one
+   for dragging, so nothing else ever shows while the canvas is being moved. */
+.react-flow__pane.selection.dragging {
+	cursor: move;
+}
+
+/* The box a left drag sweeps out, and the one left sitting around what it
+   caught, are square by default while every table they land on is not. */
+.react-flow__selection,
+.react-flow__nodesselection-rect {
+	border-radius: var(--radius-lg);
+}
+
+/* The SQL editor's findings: the card on hover, the underline, and the mark
+   in the gutter. Shape and size live here; the colours come from the editor's
+   own theme, which reaches the card through the wrapper it is hung off.
+
+   Over the text the list sits inside a hover host that the editor positions,
+   so the frame goes on the list and the list is what scales in: the host's
+   box never changes, and the editor never has to move a card it has placed.
+   Over the gutter the list is the tooltip itself, so it only fades. */
+body .cm-tooltip-hover:has(.cm-tooltip-lint) {
+	width: max-content;
+	max-width: min(24rem, 80vw);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	font-family: var(--font-sans);
+}
+
+body .cm-tooltip-hover .cm-tooltip-lint {
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+	transform-origin: top left;
+	animation: sf-card-in 120ms ease-out;
+}
+
+body .cm-tooltip-above .cm-tooltip-lint {
+	transform-origin: bottom left;
+}
+
+body .cm-tooltip.cm-tooltip-lint {
+	width: max-content;
+	max-width: min(24rem, 80vw);
+	border: 0;
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+	font-family: var(--font-sans);
+	animation: sf-card-fade 110ms ease-out;
+}
+
+body .cm-tooltip .cm-tooltip-lint {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+body .cm-tooltip .cm-diagnostic {
+	margin: 0;
+	padding: 0;
+	border-left: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+body .cm-tooltip .cm-diagnosticText {
+	display: block;
+}
+
+@keyframes sf-card-in {
+	from {
+		opacity: 0;
+		transform: scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes sf-card-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body .cm-tooltip-hover .cm-tooltip-lint,
+	body .cm-tooltip.cm-tooltip-lint {
+		animation: none;
+	}
+}
+
+.sf-finding {
+	display: flex;
+	flex-direction: column;
+	font-size: 0.875rem;
+	line-height: 1.6;
+}
+
+.sf-finding-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.5rem 0.5rem 0 0.75rem;
+}
+
+.sf-finding-actions {
+	display: inline-flex;
+	gap: 0.25rem;
+}
+
+.sf-finding-go {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 9999px;
+	cursor: pointer;
+	transition: background-color 120ms ease-out;
+}
+
+.sf-finding-go svg {
+	width: 0.85rem;
+	height: 0.85rem;
+}
+
+.sf-finding-text {
+	padding: 0.25rem 0.875rem 0.75rem 0.75rem;
+}
+
+.sf-finding-title {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.sf-finding-icon {
+	display: inline-flex;
+}
+
+.sf-finding-icon svg {
+	width: 0.9rem;
+	height: 0.9rem;
+}
+
+.sf-finding-chip {
+	margin: 0 0.0625rem;
+	padding: 0.0625rem 0.375rem;
+	border-radius: 0.25rem;
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 0.75rem;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+/* The tint stays on the text. The wave is the layer's, so it runs unbroken
+   across the spans the text is split into. */
+.cm-editor .cm-lintRange {
+	background-image: none;
+	text-decoration: none;
+}
+
+/* The layer sits over the text, so it must let the pointer through or the
+   editor cannot find the text under it and the cards never open. */
+.cm-editor .sf-waves {
+	pointer-events: none;
+}
+
+.cm-editor .sf-wave {
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='3' viewBox='0 0 6 3'%3E%3Cpath d='M0 1.5Q1.5 0 3 1.5T6 1.5' fill='none' stroke='black' stroke-width='1.3'/%3E%3C/svg%3E");
+	mask-repeat: repeat-x;
+	mask-position: left bottom;
+	mask-size: 6px 3px;
+}
+
+.cm-editor .cm-gutter-lint {
+	width: 1.3em;
+}
+
+/* Each mark sits in the middle of its line, across and down. */
+.cm-editor .cm-gutter-lint .cm-gutterElement {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+}
+
+.cm-editor .cm-lint-marker {
+	width: 1em;
+	height: 1em;
+	margin: 0;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+}
+
+.cm-editor .cm-lint-marker-warning,
+.cm-editor .cm-lint-marker-error {
+	content: "";
+}
+
+/* A solid line has no dashes to march, yet React Flow's animation still
+   repaints every line on every frame, which made each frame of a pan or
+   of anything else moving on the canvas cost far more than it should. */
+.react-flow__edge.animated path.sf-edge-still {
+	animation: none;
+}
+
+/* The AI's floating bar. Its orb is a blurred colour wheel that only ever
+   turns, so it stays on the compositor, and turns faster while the AI
+   works. */
+@keyframes sf-ai-turn {
+	to {
+		rotate: 1turn;
+	}
+}
+
+/* Clipped and not hidden: a hidden box can still be scrolled, and the
+   browser scrolled this one sideways to show the caret while the bar was
+   still a dot, which pushed the orb out and then snapped it back. */
+.sf-ai-card {
+	overflow: clip;
+	border-radius: inherit;
+}
+
+/* The contents follow the bar's edge as it stretches, so the send button
+   rides along with it. Text is held to one line's height until the bar has
+   stopped, or it would wrap in the narrow bar and make it jump taller on
+   the way. */
+[data-moving] .sf-ai-ask {
+	max-height: 2rem;
+	overflow: hidden;
+}
+
+.sf-ai-orb {
+	position: relative;
+	overflow: hidden;
+	border-radius: 50%;
+	background: #0d0d10;
+	box-shadow: 0 0 14px 1px #b57bff66;
+	transition: box-shadow 0.4s ease;
+}
+
+.sf-ai-orb::before {
+	position: absolute;
+	inset: -30%;
+	border-radius: 45% 55% 60% 40%;
+	background: conic-gradient(#ff7a45, #ff4fa3, #b57bff, #5b93ff, #3ed8c6, #ff7a45);
+	filter: blur(5px);
+	content: "";
+	animation: sf-ai-turn 5s linear infinite;
+}
+
+.sf-ai-orb::after {
+	position: absolute;
+	inset: 22%;
+	border-radius: 50%;
+	background: radial-gradient(#fff, #fff0 70%);
+	content: "";
+}
+
+.sf-ai-orb[data-busy] {
+	box-shadow: 0 0 24px 5px #ff4fa388;
+}
+
+.sf-ai-orb[data-busy]::before {
+	animation-duration: 1.1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sf-ai-orb::before {
+		animation: none;
+	}
+}
+
+.sf-note-box {
+	font-size: var(--note-size);
+	rotate: var(--note-angle);
+}
+
+/* Sized in ems, so the whole box grows with the text when a corner is pulled. */
+.sf-note {
+	padding: 0.2em 0.35em;
+	line-height: 1.25;
+}
