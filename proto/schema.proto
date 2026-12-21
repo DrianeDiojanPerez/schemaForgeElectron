@@ -1,0 +1,525 @@
+syntax = "proto3";
+
+package schemaforge.v1;
+
+// The canonical schema model. Both the verifier and the DDL generator read
+// this same structure, which is why the diagram, the reported errors, and the
+// generated SQL cannot describe different schemas.
+//
+// Nothing here names a database engine. A dialect lives in the generator, not
+// in the model, so a second target can be added without touching this file.
+
+message Position {
+  double x = 1;
+  double y = 2;
+}
+
+// Dialect-independent types. Each maps to a concrete type per target dialect
+// at generation time.
+enum DataTypeKind {
+  DATA_TYPE_KIND_UNSPECIFIED = 0;
+  DATA_TYPE_KIND_TEXT = 1;
+  DATA_TYPE_KIND_VARCHAR = 2;
+  DATA_TYPE_KIND_CHAR = 3;
+  DATA_TYPE_KIND_SMALL_INT = 4;
+  DATA_TYPE_KIND_INTEGER = 5;
+  DATA_TYPE_KIND_BIG_INT = 6;
+  DATA_TYPE_KIND_NUMERIC = 7;
+  DATA_TYPE_KIND_REAL = 8;
+  DATA_TYPE_KIND_DOUBLE_PRECISION = 9;
+  DATA_TYPE_KIND_BOOLEAN = 10;
+  DATA_TYPE_KIND_DATE = 11;
+  DATA_TYPE_KIND_TIME = 12;
+  DATA_TYPE_KIND_TIMESTAMP = 13;
+  DATA_TYPE_KIND_TIMESTAMPTZ = 14;
+  DATA_TYPE_KIND_UUID = 15;
+  DATA_TYPE_KIND_JSON = 16;
+  DATA_TYPE_KIND_JSONB = 17;
+  DATA_TYPE_KIND_BYTEA = 18;
+}
+
+// Parameters that do not apply to a given kind are left unset rather than
+// defaulted, so a VARCHAR without a length is distinguishable from VARCHAR(0)
+// and the verifier can say which one the user drew.
+message DataType {
+  DataTypeKind kind = 1;
+  optional uint32 length = 2;
+  optional uint32 precision = 3;
+  optional uint32 scale = 4;
+}
+
+message ForeignKeyRef {
+  string entity_id = 1;
+  string attribute_id = 2;
+}
+
+message Attribute {
+  string id = 1;
+  string name = 2;
+  // Meta-knowledge. Emitted as COMMENT ON COLUMN so documentation travels with
+  // the schema instead of being lost at export.
+  string description = 3;
+  DataType data_type = 4;
+  bool nullable = 5;
+  bool primary_key = 6;
+  bool unique = 7;
+  optional ForeignKeyRef foreign_key = 8;
+  optional string default_value = 9;
+}
+
+message Entity {
+  string id = 1;
+  string name = 2;
+  // Emitted as COMMENT ON TABLE.
+  string description = 3;
+  repeated Attribute attributes = 4;
+  // Canvas placement. Part of the model so a round-tripped diagram stays
+  // readable rather than being re-laid-out from scratch.
+  Position position = 5;
+}
+
+enum Cardinality {
+  CARDINALITY_UNSPECIFIED = 0;
+  CARDINALITY_ONE_TO_ONE = 1;
+  CARDINALITY_ONE_TO_MANY = 2;
+  CARDINALITY_MANY_TO_MANY = 3;
+}
+
+message Relationship {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string from_entity_id = 4;
+  string from_attribute_id = 5;
+  string to_entity_id = 6;
+  string to_attribute_id = 7;
+  Cardinality cardinality = 8;
+}
+
+message Note {
+  string id = 1;
+  string text = 2;
+  Position position = 3;
+  string color = 4;    // plain, red, green, blue, amber, muted
+  string font = 5;     // hand, sans, serif, mono
+  double font_size = 6;  // pixels, 8 to 240
+  string align = 7;    // left, center, right
+  int32 opacity = 8;   // 10 to 100, in tens
+  int32 level = 9;     // stacking order among notes, 0 or more
+  int32 angle = 10;  // degrees, -180 to 180
+}
+
+message Schema {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  repeated Entity entities = 4;
+  repeated Relationship relationships = 5;
+  // RFC 3339.
+  string created_at = 6;
+  string updated_at = 7;
+  // "owner", "editor" or "viewer". Empty on a draft nobody has stored.
+  string access = 8;
+  repeated Note notes = 9;
+}
+
+// Summary form for list responses, so listing many schemas does not ship every
+// entity and relationship over the wire.
+message SchemaSummary {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  uint32 entity_count = 4;
+  uint32 relationship_count = 5;
+  string created_at = 6;
+  string updated_at = 7;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_WARNING = 1;
+  SEVERITY_ERROR = 2;
+}
+
+// A structured diagnostic rather than free text, so the same value can drive
+// both the inline canvas display and an automated test assertion.
+message Diagnostic {
+  // Stable code, for example "SF-DUP-ENTITY". Tests assert on this, not on the
+  // message, so wording can change without breaking them.
+  string code = 1;
+  Severity severity = 2;
+  string message = 3;
+  // Ids of the offending elements: entity, attribute, or relationship.
+  repeated string element_ids = 4;
+  optional Position location = 5;
+}
+
+enum Dialect {
+  DIALECT_UNSPECIFIED = 0;
+  DIALECT_POSTGRES = 1;
+  DIALECT_MYSQL = 2;
+}
+
+message CreateSchemaRequest {
+  string name = 1;
+  string description = 2;
+  repeated Entity entities = 3;
+  repeated Relationship relationships = 4;
+  repeated Note notes = 5;
+}
+
+message CreateSchemaResponse {
+  Schema schema = 1;
+}
+
+message GetSchemaRequest {
+  string id = 1;
+}
+
+message GetSchemaResponse {
+  Schema schema = 1;
+}
+
+message ListSchemasRequest {
+  uint32 page = 1;
+  uint32 per_page = 2;
+}
+
+message ListSchemasResponse {
+  repeated SchemaSummary schemas = 1;
+  uint32 page = 2;
+  uint32 per_page = 3;
+  uint64 total = 4;
+}
+
+// A whole-schema replace. The canvas holds the authoritative picture, so it
+// sends the picture it has rather than a field mask the backend would have to
+// reassemble.
+message UpdateSchemaRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  repeated Entity entities = 4;
+  repeated Relationship relationships = 5;
+  repeated Note notes = 6;
+}
+
+message UpdateSchemaResponse {
+  Schema schema = 1;
+}
+
+message DeleteSchemaRequest {
+  string id = 1;
+}
+
+message DeleteSchemaResponse {}
+
+message ValidateSchemaRequest {
+  // Either validate a stored schema by id, or validate an unsaved draft the
+  // canvas is holding. Exactly one is expected.
+  oneof target {
+    string id = 1;
+    Schema draft = 2;
+  }
+}
+
+message ValidateSchemaResponse {
+  bool valid = 1;
+  repeated Diagnostic diagnostics = 2;
+}
+
+message GenerateDdlRequest {
+  oneof target {
+    string id = 1;
+    Schema draft = 2;
+  }
+  Dialect dialect = 3;
+  // Emit COMMENT ON statements carrying the descriptions.
+  bool include_comments = 4;
+  // Write each table's canvas position as a comment above its CREATE TABLE.
+  // Optional rather than a plain bool so a client that says nothing still
+  // gets it, which is what a round trip through SQL needs to keep the
+  // diagram.
+  optional bool include_positions = 5;
+}
+
+message GenerateDdlResponse {
+  string ddl = 1;
+  // Generation refuses to run on an invalid schema, so a caller that skipped
+  // ValidateSchema still gets the reason back rather than broken SQL.
+  repeated Diagnostic diagnostics = 2;
+}
+
+// JSON today. SQL is listed so a client can ask for it once the generator
+// grows an export path of its own.
+enum ExportFormat {
+  EXPORT_FORMAT_UNSPECIFIED = 0;
+  EXPORT_FORMAT_JSON = 1;
+  EXPORT_FORMAT_SQL = 2;
+}
+
+message ExportSchemaRequest {
+  oneof target {
+    string id = 1;
+    Schema draft = 2;
+  }
+  ExportFormat format = 3;
+  // Optional for the same reason as on GenerateDdl: a client that says
+  // nothing keeps its layout.
+  optional bool include_positions = 4;
+}
+
+message ExportSchemaResponse {
+  string file_name = 1;
+  string content_type = 2;
+  string content = 3;
+}
+
+enum ImportFormat {
+  IMPORT_FORMAT_UNSPECIFIED = 0;
+  IMPORT_FORMAT_JSON = 1;
+  IMPORT_FORMAT_SQL = 2;
+}
+
+message ImportSchemaRequest {
+  string content = 1;
+  ImportFormat format = 2;
+  // Optional for the same reason as on GenerateDdl: a client that says
+  // nothing keeps whatever layout the file carries.
+  optional bool include_positions = 3;
+}
+
+message ImportSchemaResponse {
+  // Never stored. The canvas decides whether this becomes a schema.
+  Schema draft = 1;
+  // What the reader skipped, as warnings, so a file it could only partly
+  // read still opens.
+  repeated Diagnostic diagnostics = 2;
+}
+
+// What a comparison counts separately. A schema can come back with every
+// table in place and still have lost its keys, which one number would hide.
+enum ComparisonCategory {
+  COMPARISON_CATEGORY_UNSPECIFIED = 0;
+  COMPARISON_CATEGORY_TABLES = 1;
+  COMPARISON_CATEGORY_COLUMNS = 2;
+  COMPARISON_CATEGORY_KEYS = 3;
+  COMPARISON_CATEGORY_FOREIGN_KEYS = 4;
+  COMPARISON_CATEGORY_RELATIONSHIPS = 5;
+  COMPARISON_CATEGORY_DESCRIPTIONS = 6;
+  COMPARISON_CATEGORY_POSITIONS = 7;
+}
+
+enum DifferenceKind {
+  DIFFERENCE_KIND_UNSPECIFIED = 0;
+  DIFFERENCE_KIND_MISSING = 1;
+  DIFFERENCE_KIND_EXTRA = 2;
+  DIFFERENCE_KIND_CHANGED = 3;
+}
+
+message ComparisonCounts {
+  ComparisonCategory category = 1;
+  uint32 matched = 2;
+  uint32 missing = 3;
+  uint32 extra = 4;
+  uint32 changed = 5;
+  // Of what came back, how much was right, and of what was expected, how
+  // much came back. Nothing to find scores one rather than zero.
+  double precision = 6;
+  double recall = 7;
+}
+
+// One thing that did not survive, named by where it sits in the schema.
+message SchemaDifference {
+  DifferenceKind kind = 1;
+  string path = 2;
+  string expected = 3;
+  string actual = 4;
+}
+
+message CompareSchemasRequest {
+  // The schema as it was drawn. Stored by id, or sent whole, the same way
+  // ValidateSchema takes its target.
+  oneof expected {
+    string expected_id = 1;
+    Schema expected_draft = 2;
+  }
+  // What to hold against it, usually what a round trip through SQL or JSON
+  // handed back.
+  oneof actual {
+    string actual_id = 3;
+    Schema actual_draft = 4;
+  }
+  // Optional for the same reason as on GenerateDdl: a client that says
+  // nothing has its layout compared too.
+  optional bool include_positions = 5;
+}
+
+message CompareSchemasResponse {
+  bool equal = 1;
+  repeated ComparisonCounts counts = 2;
+  repeated SchemaDifference differences = 3;
+}
+
+enum ShareRole {
+  SHARE_ROLE_UNSPECIFIED = 0;
+  SHARE_ROLE_VIEWER = 1;
+  SHARE_ROLE_EDITOR = 2;
+}
+
+message Collaborator {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  // The account's picture, or empty when it has none.
+  string avatar_url = 4;
+}
+
+message Member {
+  Collaborator user = 1;
+  ShareRole role = 2;
+  string shared_by = 3;
+  string created_at = 4;
+  string updated_at = 5;
+}
+
+message Invitation {
+  string id = 1;
+  string schema_id = 2;
+  string email = 3;
+  ShareRole role = 4;
+  string invited_by = 5;
+  string expires_at = 6;
+  string created_at = 7;
+}
+
+message SharedSchema {
+  SchemaSummary schema = 1;
+  ShareRole role = 2;
+  Collaborator owner = 3;
+}
+
+message ListSharedSchemasRequest {
+  uint32 page = 1;
+  uint32 per_page = 2;
+}
+
+message ListSharedSchemasResponse {
+  repeated SharedSchema schemas = 1;
+  uint32 page = 2;
+  uint32 per_page = 3;
+  uint64 total = 4;
+}
+
+message ListPeopleRequest {
+  string schema_id = 1;
+}
+
+message ListPeopleResponse {
+  repeated Member members = 1;
+  repeated Invitation invitations = 2;
+}
+
+message ShareSchemaRequest {
+  string schema_id = 1;
+  string email = 2;
+  ShareRole role = 3;
+  // The token is appended to this, the same way a password reset link is
+  // built.
+  string callback_uri = 4;
+}
+
+message ShareSchemaResponse {
+  oneof outcome {
+    Member member = 1;
+    Invitation invitation = 2;
+  }
+}
+
+message ChangeShareRoleRequest {
+  string schema_id = 1;
+  string user_id = 2;
+  ShareRole role = 3;
+}
+
+message ChangeShareRoleResponse {
+  Member member = 1;
+}
+
+message RevokeShareRequest {
+  string schema_id = 1;
+  string user_id = 2;
+}
+
+message RevokeShareResponse {}
+
+message CancelInvitationRequest {
+  string schema_id = 1;
+  string invitation_id = 2;
+}
+
+message CancelInvitationResponse {}
+
+message AcceptInvitationRequest {
+  string token = 1;
+}
+
+message AcceptInvitationResponse {
+  SharedSchema schema = 1;
+}
+
+service SchemaService {
+  rpc CreateSchema(CreateSchemaRequest) returns (CreateSchemaResponse);
+  rpc GetSchema(GetSchemaRequest) returns (GetSchemaResponse);
+  rpc ListSchemas(ListSchemasRequest) returns (ListSchemasResponse);
+  rpc UpdateSchema(UpdateSchemaRequest) returns (UpdateSchemaResponse);
+  rpc DeleteSchema(DeleteSchemaRequest) returns (DeleteSchemaResponse);
+
+  // An invalid schema is still an OK response. Only a request the backend
+  // cannot read, or a stored id that does not exist, fails the call.
+  rpc ValidateSchema(ValidateSchemaRequest) returns (ValidateSchemaResponse);
+
+  // Verification runs first. An invalid schema comes back as diagnostics
+  // with an empty script rather than as a failed call, the same way
+  // ValidateSchema answers.
+  rpc GenerateDdl(GenerateDdlRequest) returns (GenerateDdlResponse);
+
+  // Measures one schema against another and reports what differs, so a
+  // case study can say what a round trip kept rather than claim it kept
+  // everything. Nothing is verified first: measuring a broken schema is the
+  // point.
+  rpc CompareSchemas(CompareSchemasRequest) returns (CompareSchemasResponse);
+
+  // Writes the schema out as a file. Nothing is verified first, because a
+  // half-drawn diagram is still worth saving and coming back to.
+  rpc ExportSchema(ExportSchemaRequest) returns (ExportSchemaResponse);
+
+  // Reads a file back into a draft. A file nobody can parse at all fails the
+  // call; one that is only partly readable comes back with warnings.
+  rpc ImportSchema(ImportSchemaRequest) returns (ImportSchemaResponse);
+
+  // ListSchemas stays the caller's own. What others let them in on is
+  // listed here.
+  rpc ListSharedSchemas(ListSharedSchemasRequest) returns (ListSharedSchemasResponse);
+
+  // Anyone with access sees the members. Only the owner also sees the
+  // invitations still open.
+  rpc ListPeople(ListPeopleRequest) returns (ListPeopleResponse);
+
+  // An address with an account gets access now. One without gets an
+  // invitation by email. Owner only.
+  rpc ShareSchema(ShareSchemaRequest) returns (ShareSchemaResponse);
+
+  // Owner only.
+  rpc ChangeShareRole(ChangeShareRoleRequest) returns (ChangeShareRoleResponse);
+
+  // The owner takes someone's access away, or a person gives up their own.
+  rpc RevokeShare(RevokeShareRequest) returns (RevokeShareResponse);
+
+  // Owner only.
+  rpc CancelInvitation(CancelInvitationRequest) returns (CancelInvitationResponse);
+
+  // The caller has to be signed in as the address the invitation went to,
+  // and a link only works once.
+  rpc AcceptInvitation(AcceptInvitationRequest) returns (AcceptInvitationResponse);
+}
