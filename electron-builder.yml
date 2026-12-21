@@ -1,0 +1,18 @@
+appId: app.schemaforge.desktop
+productName: SchemaForge
+directories:
+  output: release
+files:
+  - dist/**
+  - dist-electron/**
+  - proto/**
+  - package.json
+  # The AI runs the Claude Code already installed on the machine, so the
+  # 300 MB copy the SDK brings along is left out.
+  - "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+linux:
+  target:
+    - AppImage
+  category: Development
+  icon: public/logo512.png
+  artifactName: ${productName}-${version}-${arch}.${ext}
